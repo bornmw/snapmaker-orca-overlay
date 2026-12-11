@@ -1,0 +1,15 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -614,11 +614,7 @@
+ # explicitly place OCCT and freetype in a linker group. Define them at top-level
+ # scope so the sibling src/ and tests/ directories see the same list.
+ set(OCCT_LIBS
+-    TKXDESTEP
+-    TKSTEP
+-    TKSTEP209
+-    TKSTEPAttr
+-    TKSTEPBase
++    TKDESTEP
+     TKXCAF
+     TKXSBase
+     TKVCAF

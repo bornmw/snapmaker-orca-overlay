@@ -1,0 +1,46 @@
+--- a/cmake/SyncSnapmakerProfiles.cmake
++++ b/cmake/SyncSnapmakerProfiles.cmake
+@@ -31,7 +31,9 @@
+ file(LOCK "${_lock_root}/snapmaker-profiles-source-${_source_lock_key}.lock" GUARD PROCESS TIMEOUT 300)
+ file(LOCK "${_lock_root}/snapmaker-profiles-sync-${_destination_lock_key}.lock" GUARD PROCESS TIMEOUT 300)
+ 
+-find_package(Git REQUIRED)
++# Git is only needed for submodule checkout; tarball/distro builds vendor
++# the profiles tree directly and skip all git operations below.
++find_package(Git QUIET)
+ function(profiles_git operation output)
+     execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${_repository}" ${ARGN}
+         OUTPUT_VARIABLE _stdout ERROR_VARIABLE _stderr RESULT_VARIABLE _result
+@@ -42,9 +44,13 @@
+     set(${output} "${_stdout}" PARENT_SCOPE)
+ endfunction()
+ 
+-# Initialize missing submodules and fetch missing commits, without following the remote branch tip.
+-profiles_git(sync _git_output submodule sync -- "${_sub_path}")
+-profiles_git(update _git_output submodule update --init --checkout --recursive -- "${_sub_path}")
++# Initialize missing submodules and fetch missing commits, without following
++# the remote branch tip. Skipped when the profiles tree is already present
++# (e.g. vendored as a tarball by a distro ebuild), since there is no .git.
++if(GIT_FOUND AND NOT EXISTS "${SUB}/Snapmaker.json")
++    profiles_git(sync _git_output submodule sync -- "${_sub_path}")
++    profiles_git(update _git_output submodule update --init --checkout --recursive -- "${_sub_path}")
++endif()
+ 
+ if(NOT EXISTS "${SUB}/Snapmaker.json")
+     message(FATAL_ERROR "Missing ${SUB}/Snapmaker.json")
+@@ -84,8 +90,13 @@
+     configure_file("${SUB}/${_file}" "${DST}/${_file}" COPYONLY)
+ endforeach()
+ 
+-# Report and record the revision only when it changes.
+-profiles_git(revision _sha -C "${SUB}" rev-parse HEAD)
++# Report and record the revision only when it changes. Tarball builds have
++# no git metadata, so fall back to a content hash of the marker file.
++if(GIT_FOUND AND EXISTS "${SUB}/.git")
++    profiles_git(revision _sha -C "${SUB}" rev-parse HEAD)
++else()
++    file(SHA256 "${SUB}/Snapmaker.json" _sha)
++endif()
+ set(_previous "")
+ if(EXISTS "${VERSION_STAMP}")
+     file(READ "${VERSION_STAMP}" _previous)

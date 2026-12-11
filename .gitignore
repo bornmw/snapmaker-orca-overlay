@@ -1,0 +1,9 @@
+# Internal working notes — not part of the published overlay
+BUILD-NOTES.md
+
+# Scratch / build artifacts
+*.tar.gz
+distfiles/
+*.rej
+*.orig
+*~
