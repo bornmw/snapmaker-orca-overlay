@@ -69,6 +69,11 @@ PATCHES=(
 	"${FILESDIR}/${PN}-2.4.2-optional-wayland.patch"
 	# 3D-mouse (SpaceNav) support links libspnav; accept the shared lib. [stuff]
 	"${FILESDIR}/${PN}-2.4.2-spnav-shared.patch"
+	# GCC 16 + wxGTK 3.2: Choice::set_values has both std::vector<std::string>
+	# and wxArrayString overloads, and wxArrayString has a templated
+	# initializer_list ctor, so set_values({ str }) is ambiguous. Use an
+	# explicit std::vector<std::string> to disambiguate.
+	"${FILESDIR}/${PN}-2.4.2-set-values-ambiguity.patch"
 )
 
 # Dependencies mapped from the fork's find_package()/pkg_check_modules() calls:
