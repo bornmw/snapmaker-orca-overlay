@@ -49,6 +49,10 @@ PATCHES=(
 	# Boost.Process 1.86+ defaults to v2; fork uses the v1 API (child, ipstream,
 	# std_err redirection). Pin BOOST_PROCESS_VERSION=1 + <boost/process/v1.hpp>. [stuff]
 	"${FILESDIR}/${PN}-2.4.2-boost-process-v1.patch"
+	# Same Boost.Process v1 pin for ConnectionProcessManager.cpp (the stuff patch
+	# missed this file), plus <boost/asio/buffer.hpp> and replacing the removed
+	# asio::buffer_cast with static_cast<...>(buffer.data().data()).
+	"${FILESDIR}/${PN}-2.4.2-connection-process-manager-v1.patch"
 	# CGAL 6.x: AABB_traits_3 rename + border.h no longer transitive. [stuff]
 	"${FILESDIR}/${PN}-2.4.2-cgal-6.patch"
 	"${FILESDIR}/${PN}-2.4.2-cgal-6.2-border.patch"

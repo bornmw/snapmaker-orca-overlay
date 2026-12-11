@@ -1,0 +1,23 @@
+--- a/src/slic3r/Utils/ConnectionProcessManager.cpp
++++ b/src/slic3r/Utils/ConnectionProcessManager.cpp
+@@ -5,8 +5,10 @@
+ #include <boost/asio/io_context.hpp>
+ #include <boost/asio/read_until.hpp>
+ #include <boost/asio/streambuf.hpp>
++#include <boost/asio/buffer.hpp>
+ #include <boost/log/trivial.hpp>
+-#include <boost/process.hpp>
++#define BOOST_PROCESS_VERSION 1
++#include <boost/process/v1.hpp>
+ #include <boost/system/error_code.hpp>
+ #include <nlohmann/json.hpp>
+ 
+@@ -634,7 +636,7 @@
+             return result;
+         }
+ 
+-        const auto* data = boost::asio::buffer_cast<const char*>(buffer.data());
++        const auto* data = static_cast<const char*>(buffer.data().data());
+         result.stdout_data.assign(data, bytes_read);
+         auto tracked_child = std::make_shared<boost::process::child>(std::move(child));
+         tracked_child->detach();
