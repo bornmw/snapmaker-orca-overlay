@@ -1,0 +1,20 @@
+--- a/src/slic3r/Utils/GatewayService.cpp
++++ b/src/slic3r/Utils/GatewayService.cpp
+@@ -225,7 +225,7 @@
+     void connect_socket(const asio::ip::tcp::resolver::results_type& results)
+     {
+         asio::async_connect(stream.next_layer(), results.begin(), results.end(),
+-                            [self = shared_from_this()](const boost::system::error_code& error, const asio::ip::tcp::resolver::iterator&) {
++                            [self = shared_from_this()](const boost::system::error_code& error, const asio::ip::tcp::resolver::results_type::iterator&) {
+                                 if (error)
+                                     self->fail(error.message());
+                                 else
+@@ -350,7 +350,7 @@
+         closing        = true;
+         close_finished = true;
+         boost::system::error_code error;
+-        close_timer.cancel(error);
++        close_timer.cancel();
+         resolver.cancel();
+         stream.next_layer().cancel(error);
+         stream.next_layer().close(error);
