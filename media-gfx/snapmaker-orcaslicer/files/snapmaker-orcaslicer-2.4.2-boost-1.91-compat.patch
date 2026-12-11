@@ -204,15 +204,18 @@
          boost::asio::ip::tcp::acceptor acceptor(io_service);
          boost::asio::ip::tcp::endpoint endpoint(boost::asio::ip::address_v4::loopback(), port);
  
-@@ -647,7 +647,7 @@
+@@ -647,9 +647,9 @@
          }
          
          // 尝试创建一个测试连接来验证服务器是否真正响应
 -        boost::asio::io_service test_io_service;
 +        boost::asio::io_context test_io_service;
          boost::asio::ip::tcp::socket test_socket(test_io_service);
-         boost::asio::ip::tcp::endpoint endpoint(boost::asio::ip::address::from_string("127.0.0.1"), port);
+-        boost::asio::ip::tcp::endpoint endpoint(boost::asio::ip::address::from_string("127.0.0.1"), port);
++        boost::asio::ip::tcp::endpoint endpoint(boost::asio::ip::make_address("127.0.0.1"), port);
          
+         boost::system::error_code ec;
+         test_socket.connect(endpoint, ec);
 --- a/src/slic3r/GUI/HttpServer.hpp
 +++ b/src/slic3r/GUI/HttpServer.hpp
 @@ -195,7 +195,7 @@
