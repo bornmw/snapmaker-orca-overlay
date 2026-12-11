@@ -22,7 +22,7 @@ don't apply directly. This overlay rebases the needed patches onto the fork.
 
 ```sh
 # 1. Register the overlay (pick one):
-#    a) eselect-repo (recommended; clones from GitHub and keeps in sync):
+#    a) eselect-repo (recommended; keeps the overlay in sync on `emerge --sync`):
 sudo eselect repository add snapmaker-orca git \
     https://github.com/bornmw/snapmaker-orca-overlay.git
 #    b) manual repos.conf entry (no eselect-repo):
@@ -34,7 +34,9 @@ sync-uri = https://github.com/bornmw/snapmaker-orca-overlay.git
 auto-sync = yes
 masters = gentoo
 EOF
-sudo emerge --sync snapmaker-orca   # clones/updates the overlay
+#    Both methods only write the config above. Now CLONE the overlay into
+#    /var/db/repos/snapmaker-orca (this is the step that actually fetches it):
+sudo emerge --sync snapmaker-orca
 
 # 2. Accept keywords for the overlay's ~arch packages:
 sudo tee -a /etc/portage/package.accept_keywords/snapmaker-orca <<'EOF'
