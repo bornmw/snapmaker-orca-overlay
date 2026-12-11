@@ -56,6 +56,10 @@ PATCHES=(
 	# Boost 1.91 asio: resolver::iterator removed (use results_type::iterator);
 	# basic_waitable_timer::cancel() no longer takes an error_code.
 	"${FILESDIR}/${PN}-2.4.2-gateway-service-asio.patch"
+	# Boost 1.91 asio: resolver::results_type no longer derives from
+	# basic_resolver_iterator, so endpoints->endpoint() is inaccessible; use
+	# endpoints.begin()->endpoint().
+	"${FILESDIR}/${PN}-2.4.2-tcpconsole-resolver.patch"
 	# CGAL 6.x: AABB_traits_3 rename + border.h no longer transitive. [stuff]
 	"${FILESDIR}/${PN}-2.4.2-cgal-6.patch"
 	"${FILESDIR}/${PN}-2.4.2-cgal-6.2-border.patch"
