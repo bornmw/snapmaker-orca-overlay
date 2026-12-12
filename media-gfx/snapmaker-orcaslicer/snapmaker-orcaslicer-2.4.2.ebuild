@@ -5,7 +5,7 @@ EAPI=8
 
 WX_GTK_VER="3.2-gtk3"
 
-inherit cmake flag-o-matic multiprocessing toolchain-funcs wxwidgets xdg
+inherit check-reqs cmake flag-o-matic multiprocessing toolchain-funcs wxwidgets xdg
 
 # The fork's top-level project requires CMake 3.13 and sets its own policy
 # floor; ignore old declarations in unused deps/ trees.
