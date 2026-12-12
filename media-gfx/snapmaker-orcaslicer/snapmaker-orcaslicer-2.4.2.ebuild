@@ -193,6 +193,10 @@ src_configure() {
 		-DSLIC3R_PCH=OFF
 		-DSLIC3R_STATIC=OFF
 		-DOPENVDB_FIND_MODULE_PATH="/usr/$(get_libdir)/cmake/OpenVDB"
+		# Export the compilation database so we can batch-discover API-compat
+		# errors with `g++ -fsyntax-only` over all sources instead of finding
+		# them one full rebuild at a time. See README "Development iteration".
+		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 		-Wno-dev
 	)
 
