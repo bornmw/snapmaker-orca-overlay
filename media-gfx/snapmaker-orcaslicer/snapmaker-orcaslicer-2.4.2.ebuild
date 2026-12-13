@@ -92,6 +92,12 @@ PATCHES=(
 	# wxAuiToolBar::OnPaint silently skips them (break, not continue). Re-sync the
 	# toolbar width on every frame resize so the buttons appear correctly.
 	"${FILESDIR}/${PN}-2.4.2-topbar-width.patch"
+	# Startup size race: on Linux/GTK the main frame is first mapped at its
+	# minimum size and only grows towards the requested size in small steps as
+	# content loads, so under a Wayland compositor (wayfire) it settles at a
+	# random intermediate size. Re-assert the intended size once, shortly after
+	# startup, so the window opens at a consistent size.
+	"${FILESDIR}/${PN}-2.4.2-startup-size-settle.patch"
 )
 
 # Dependencies mapped from the fork's find_package()/pkg_check_modules() calls:

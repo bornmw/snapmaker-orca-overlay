@@ -1,0 +1,72 @@
+diff --git a/src/slic3r/GUI/MainFrame.cpp b/src/slic3r/GUI/MainFrame.cpp
+index f773b27..bd51b09 100644
+--- a/src/slic3r/GUI/MainFrame.cpp
++++ b/src/slic3r/GUI/MainFrame.cpp
+@@ -14,6 +14,7 @@
+ #include <wx/filename.h>
+ #include <wx/debug.h>
+ #include <wx/utils.h>
++#include <wx/timer.h>
+ 
+ #include <boost/algorithm/string/predicate.hpp>
+ #include <boost/log/trivial.hpp>
+@@ -715,6 +716,42 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
+ 
+     wxGetApp().persist_window_geometry(this, true);
+     wxGetApp().persist_window_geometry(&m_settings_dialog, true);
++
++    // On Linux/GTK the frame is first mapped at its minimum size (set above),
++    // and only grows towards the requested size afterwards, in small steps, as
++    // the content (3D view / panels) finishes loading and re-lays-out. Under a
++    // Wayland compositor that mirrors every client resize (wayfire does), the
++    // window therefore settles at whatever intermediate size the last layout
++    // step happened to reach, which varies launch to launch and can be too
++    // small for the top-bar window-control buttons. Re-assert the intended
++    // size once, shortly after startup, so the window opens at a consistent
++    // size. This is one-shot and only fires when the window is not maximized
++    // and is not being torn down, so it never fights the user or the restore
++    // path (persist_window_geometry above has already applied the saved
++    // geometry by this point).
++    m_startup_settle_target = GetSize();
++    if (m_startup_settle_target.GetWidth() > 0 && m_startup_settle_target.GetHeight() > 0) {
++        m_startup_settle_timer = new wxTimer(this);
++        Bind(wxEVT_TIMER, [this](wxTimerEvent& evt) {
++            // Only act on this timer's own events. Bind() matches every
++            // wxEVT_TIMER on this window, so pass any other timer's event
++            // through (Skip) instead of swallowing it -- e.g. the macOS
++            // title-colour timer also binds wxEVT_TIMER on the MainFrame.
++            if (&evt.GetTimer() != m_startup_settle_timer) {
++                evt.Skip();
++                return;
++            }
++            m_startup_settle_timer->Stop();
++            if (IsBeingDeleted() || IsMaximized())
++                return;
++            // SetSize clamps to the current min/max internally, so this is safe
++            // even if the constraints changed while content was loading.
++            SetSize(m_startup_settle_target);
++        }, wxID_ANY);
++        // Fire after the initial layout/content-load burst has settled.
++        m_startup_settle_timer->StartOnce(1000);
++    }
++
+     // bind events from DiffDlg
+ 
+     bind_diff_dialog();
+diff --git a/src/slic3r/GUI/MainFrame.hpp b/src/slic3r/GUI/MainFrame.hpp
+index b56d19e..4b905ca 100644
+--- a/src/slic3r/GUI/MainFrame.hpp
++++ b/src/slic3r/GUI/MainFrame.hpp
+@@ -91,6 +91,12 @@ class MainFrame : public DPIFrame
+ {
+     bool        m_loaded {false};
+     wxTimer* m_reset_title_text_colour_timer{ nullptr };
++    // One-shot timer that re-asserts the intended window size shortly after
++    // startup. See the constructor: on Linux/GTK the frame is first mapped at
++    // its minimum size and then grows in steps as content loads, so the window
++    // would otherwise settle at a random intermediate size.
++    wxTimer* m_startup_settle_timer{ nullptr };
++    wxSize     m_startup_settle_target;
+ 
+     wxString    m_qs_last_input_file = wxEmptyString;
+     wxString    m_qs_last_output_file = wxEmptyString;
