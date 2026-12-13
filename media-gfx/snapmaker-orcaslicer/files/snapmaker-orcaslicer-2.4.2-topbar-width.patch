@@ -1,0 +1,18 @@
+--- a/src/slic3r/GUI/MainFrame.cpp
++++ b/src/slic3r/GUI/MainFrame.cpp
+@@ -414,6 +414,15 @@
+             } else {
+                 m_topbar->SetMaximizedSize();
+             }
++            // Re-sync the top bar width with the frame's current client width.
++            // BBLTopbar::Init() sizes it once from parent->GetClientSize() at
++            // construction time, which is degenerate before the window is shown /
++            // configured by the WM. Without this, the right-hand window control
++            // buttons (added after stretch spacers) are laid out against the wrong
++            // width and wxAuiToolBar::OnPaint silently skips them (it uses break,
++            // not continue, once an item exceeds the toolbar extent). Re-running
++            // the layout on every resize makes the buttons appear correctly.
++            m_topbar->UpdateToolbarWidth(this->GetClientSize().GetWidth());
+ #endif
+         Refresh();
+         Layout();

@@ -85,6 +85,13 @@ PATCHES=(
 	# initializer_list ctor, so set_values({ str }) is ambiguous. Use an
 	# explicit std::vector<std::string> to disambiguate.
 	"${FILESDIR}/${PN}-2.4.2-set-values-ambiguity.patch"
+	# Borderless top bar: BBLTopbar::Init() sizes the toolbar once from
+	# parent->GetClientSize() at construction, which is degenerate before the
+	# window is shown/configured by the WM. The right-hand min/max/close buttons
+	# (added after stretch spacers) are then laid out against the wrong width and
+	# wxAuiToolBar::OnPaint silently skips them (break, not continue). Re-sync the
+	# toolbar width on every frame resize so the buttons appear correctly.
+	"${FILESDIR}/${PN}-2.4.2-topbar-width.patch"
 )
 
 # Dependencies mapped from the fork's find_package()/pkg_check_modules() calls:
