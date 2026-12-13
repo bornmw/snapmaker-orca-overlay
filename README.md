@@ -55,7 +55,7 @@ EOF
 sudo emerge --ask media-gfx/snapmaker-orcaslicer
 ```
 
-## Patches (13, in files/)
+## Patches (19, in files/)
 
 Rebased onto the fork; per-patch provenance is noted inline in the ebuild's
 `PATCHES` block. Patches marked `[stuff]` are reused from the stuff
@@ -65,10 +65,17 @@ tree; the rest were regenerated against the fork's actual sources.
 Key fixes vs. upstream-2.4.2 assumptions:
 - **Boost 1.91**: `io_service`→`io_context`, member `post()`→free function,
   `reset()`→`restart()`, drop header-only `system` component, explicit
-  `deadline_timer.hpp`/`directory.hpp` includes.
-- **Boost.Process 1.86+**: pin v1 API (`BOOST_PROCESS_VERSION=1`).
+  `deadline_timer.hpp`/`directory.hpp` includes; plus `GatewayService`
+  asio API changes and `TCPConsole` resolver-results deref.
+- **Boost.Process 1.86+**: pin v1 API (`BOOST_PROCESS_VERSION=1`);
+  `ConnectionProcessManager` reworked for v1 + removed `buffer_cast`.
 - **CGAL 6 / OCCT 7.8 / OpenCV**: AABB_traits_3 rename, TKDESTEP merge,
   split OpenCV components.
+- **GCC 16 / wxGTK 3.2**: `Choice::set_values` brace-init overload
+  ambiguity made explicit.
+- **Borderless GUI fixes** (verified on wayfire): top-bar width re-sync on
+  frame resize; main-frame size re-asserted once after startup (XWayland
+  map-time size race workaround — see wayfire issues #3265/#3269).
 - **Profiles submodule**: vendored as a tarball; the fork's configure-time
   `git submodule` sync is patched to skip git when profiles are present.
 - **OpenVDB**: must use Gentoo's `FindOpenVDB.cmake` (the fork's bundled one
@@ -76,11 +83,13 @@ Key fixes vs. upstream-2.4.2 assumptions:
 
 ## Verification status
 
-- All 13 patches apply cleanly in order to a fresh v2.4.2 tree.
+- All 19 patches apply cleanly in order to a fresh v2.4.2 tree.
 - CMake configure resolves every dependency against system + prefix libs.
 - `libslic3r` (core library) compiles 284/284 with zero errors headlessly.
 - GUI (`libslic3r_gui`) requires wxGTK built with `webkit` USE — the ebuild
   triggers that rebuild on real emerge.
+- Full build + runtime verified on Gentoo under wayfire (wxGTK 3.2.8.1,
+  system libs): splash and main window map at correct sizes consistently.
 
 ## Known runtime notes (from issue #11032)
 
