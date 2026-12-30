@@ -1,0 +1,20 @@
+--- a/src/slic3r/GUI/wxMediaCtrl2.cpp
++++ b/src/slic3r/GUI/wxMediaCtrl2.cpp
+@@ -43,9 +43,14 @@
+ #ifdef __LINUX__
+     /* Register only after we have created the wxMediaCtrl, since only then are we guaranteed to have fired up Gstreamer's plugin registry. */
+     auto playbin = reinterpret_cast<wxGStreamerMediaBackend *>(m_imp)->m_playbin;
+-    g_object_set (G_OBJECT (playbin),
+-                  "audio-sink", NULL,
+-                   NULL);
++    // Guard: some GStreamer/playbin builds lack the audio-sink property;
++    // setting a missing property is a runtime warning, not fatal, but check
++    // first to keep logs clean across GStreamer versions.
++    if (g_object_class_find_property(G_OBJECT_GET_CLASS(playbin), "audio-sink")) {
++        g_object_set (G_OBJECT (playbin),
++                      "audio-sink", NULL,
++                       NULL);
++    }
+     gstbambusrc_register();
+     Bind(wxEVT_MEDIA_LOADED, [this](auto & e) {
+         m_loaded = true;

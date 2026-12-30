@@ -1,0 +1,39 @@
+diff --git a/cmake/Sync3mfEngine.cmake b/cmake/Sync3mfEngine.cmake
+index d68444610c..f32d4cbe04 100644
+--- a/cmake/Sync3mfEngine.cmake
++++ b/cmake/Sync3mfEngine.cmake
+@@ -17,7 +17,7 @@ endif()
+ string(SHA256 _lock_key "${_kernel}")
+ file(LOCK "${_lock_root}/snapmaker-u1c-source-${_lock_key}.lock" GUARD PROCESS TIMEOUT 300)
+ 
+-find_package(Git REQUIRED)
++find_package(Git QUIET)
+ function(u1c_git operation output)
+     execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${_repository}" ${ARGN}
+         OUTPUT_VARIABLE _stdout ERROR_VARIABLE _stderr RESULT_VARIABLE _result
+@@ -28,13 +28,20 @@ function(u1c_git operation output)
+     set(${output} "${_stdout}" PARENT_SCOPE)
+ endfunction()
+ 
+-# Follow the recorded gitlink, not the configured remote branch tip; never force local changes.
+-u1c_git(sync _git_output submodule sync --recursive -- "${_sub_path}")
+-u1c_git(update _git_output submodule update --init --checkout --recursive -- "${_sub_path}")
++# Follow the recorded gitlink when building from a Git checkout. Distro
++# tarballs vendor the kernel directly and have no Git metadata to update.
++if(GIT_FOUND AND NOT EXISTS "${_kernel}/CMakeLists.txt")
++    u1c_git(sync _git_output submodule sync --recursive -- "${_sub_path}")
++    u1c_git(update _git_output submodule update --init --checkout --recursive -- "${_sub_path}")
++endif()
+ 
+ if(NOT EXISTS "${_kernel}/CMakeLists.txt")
+     message(FATAL_ERROR "Missing ${_kernel}/CMakeLists.txt after U1C submodule initialization")
+ endif()
+ 
+-u1c_git(revision _sha -C "${_kernel}" rev-parse HEAD)
+-message(STATUS "U1C kernel: submodule revision ${_sha}")
++if(GIT_FOUND AND EXISTS "${_kernel}/.git")
++    u1c_git(revision _sha -C "${_kernel}" rev-parse HEAD)
++    message(STATUS "U1C kernel: submodule revision ${_sha}")
++else()
++    message(STATUS "U1C kernel: using vendored source")
++endif()

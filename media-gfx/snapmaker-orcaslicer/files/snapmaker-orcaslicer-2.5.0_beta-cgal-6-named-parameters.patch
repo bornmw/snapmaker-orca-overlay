@@ -1,0 +1,39 @@
+diff --git a/src/libslic3r/MeshRepair.cpp b/src/libslic3r/MeshRepair.cpp
+index 960466efc1..5ec50bd0ea 100644
+--- a/src/libslic3r/MeshRepair.cpp
++++ b/src/libslic3r/MeshRepair.cpp
+@@ -23,7 +23,7 @@
+ #include <CGAL/exceptions.h>
+ #include <CGAL/squared_distance_3.h>
+ #include <CGAL/Kernel/global_functions_3.h>
+-#include <CGAL/boost/graph/Named_function_parameters.h>
++#include <CGAL/Named_function_parameters.h>
+ #include <CGAL/number_utils.h>
+ #include <CGAL/Origin.h>
+ #include <CGAL/Polygon_mesh_processing/bbox.h>
+diff --git a/src/libslic3r/TextureToColor/ColorUtils.cpp b/src/libslic3r/TextureToColor/ColorUtils.cpp
+index 8cfb4a5e00..06a9b1d7c8 100644
+--- a/src/libslic3r/TextureToColor/ColorUtils.cpp
++++ b/src/libslic3r/TextureToColor/ColorUtils.cpp
+@@ -6,7 +6,7 @@
+ #include <CGAL/Surface_mesh/Surface_mesh.h>
+ #include <CGAL/Origin.h>
+ #include <CGAL/centroid.h>
+-#include <CGAL/boost/graph/Named_function_parameters.h>
++#include <CGAL/Named_function_parameters.h>
+ #include <CGAL/boost/graph/helpers.h>
+ #include <Eigen/Eigenvalues>
+ #include <CGAL/Polygon_mesh_processing/measure.h>
+diff --git a/src/libslic3r/TextureToColor/Repair.hpp b/src/libslic3r/TextureToColor/Repair.hpp
+index 9f21703fc9..dce4f52f18 100644
+--- a/src/libslic3r/TextureToColor/Repair.hpp
++++ b/src/libslic3r/TextureToColor/Repair.hpp
+@@ -3,7 +3,7 @@
+ #include "CgalUtils.hpp"
+ #include "Callbacks.hpp"
+ #include <CGAL/Polygon_mesh_processing/border.h>
+-#include <CGAL/boost/graph/Named_function_parameters.h>
++#include <CGAL/Named_function_parameters.h>
+ #include <CGAL/Polygon_mesh_processing/manifoldness.h>
+ #include <CGAL/Polygon_mesh_processing/repair_degeneracies.h>
+ #include <CGAL/Polygon_mesh_processing/repair_polygon_soup.h>

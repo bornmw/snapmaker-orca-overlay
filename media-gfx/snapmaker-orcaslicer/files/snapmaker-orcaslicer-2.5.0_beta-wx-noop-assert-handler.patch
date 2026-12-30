@@ -1,0 +1,26 @@
+diff --git a/src/slic3r/GUI/GUI_App.cpp b/src/slic3r/GUI/GUI_App.cpp
+index 406c342601..c1d7b7ae11 100644
+--- a/src/slic3r/GUI/GUI_App.cpp
++++ b/src/slic3r/GUI/GUI_App.cpp
+@@ -68,6 +68,7 @@
+ #include <wx/sysopt.h>
+ #include <wx/richmsgdlg.h>
+ #include <wx/log.h>
++#include <wx/debug.h>
+ #include <wx/intl.h>
+ 
+ #include <wx/dialog.h>
+@@ -2466,6 +2467,13 @@ public:
+ 
+ bool GUI_App::OnInit()
+ {
++    // Match the assertion behavior of the AppImage build, which compiles
++    // wxASSERT statements out. System wxGTK can otherwise show a modal
++    // assertion dialog before the main window is initialized.
++    wxSetAssertHandler([](const wxString&, int, const wxString&,
++                          const wxString&, const wxString&) {
++    });
++
+ #if defined(__linux__) && defined(__WXGTK__) && wxCHECK_VERSION(3, 3, 2) && defined(wxHAS_GLX) && defined(wxHAS_EGL)
+     // Match the linked GLEW before wx caches the backend on the first GL probe.
+     #if defined(ORCA_GLEW_USE_GLX)
