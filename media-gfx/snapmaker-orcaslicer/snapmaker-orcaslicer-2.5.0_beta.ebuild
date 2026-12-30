@@ -23,10 +23,15 @@ MY_PN="OrcaSlicer"
 MY_PV="2.5.0-beta"
 PROFILES_COMMIT="1d1a3745a901408c9e816f9618bb1b169e247de6"
 U1C_COMMIT="d1834ec98cb9474d388452b55e00bd1c7fc68645"
+CONNECT_BUNDLE_VERSION="1.11.4"
+CONNECT_BUNDLE_X64_SHA256="bd5c03c5f772d7a6c87792d31ada07b236acf3d544c3b82d991878021d91accd"
+CONNECT_BUNDLE_ARM64_SHA256="7c2345571fd4be9a1490e2480bb62426a5bd7b655c8e6c16fbe5ab341bf480cb"
 SRC_URI="
 	https://github.com/Snapmaker/OrcaSlicer/archive/refs/tags/v${MY_PV}.tar.gz -> ${P}.tar.gz
 	https://github.com/Snapmaker/snapmaker-profiles/archive/${PROFILES_COMMIT}.tar.gz -> snapmaker-profiles-${PROFILES_COMMIT}.tar.gz
 	https://github.com/Snapmaker/3mf-engine/archive/${U1C_COMMIT}.tar.gz -> 3mf-engine-${U1C_COMMIT}.tar.gz
+	https://github.com/Snapmaker/snapmaker_control/releases/download/v${CONNECT_BUNDLE_VERSION}/snapmaker_control-${CONNECT_BUNDLE_VERSION}-linux-x64.tar.gz -> snapmaker_control-${CONNECT_BUNDLE_VERSION}-linux-x64.tar.gz
+	https://github.com/Snapmaker/snapmaker_control/releases/download/v${CONNECT_BUNDLE_VERSION}/snapmaker_control-${CONNECT_BUNDLE_VERSION}-linux-arm64.tar.gz -> snapmaker_control-${CONNECT_BUNDLE_VERSION}-linux-arm64.tar.gz
 "
 
 S="${WORKDIR}/${MY_PN}-${MY_PV}"
@@ -35,7 +40,9 @@ LICENSE="AGPL-3 Apache-2.0 Boost-1.0 BSD GPL-2 LGPL-2.1+ LGPL-3 MIT MPL-2.0"
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
 IUSE="test"
-RESTRICT="!test? ( test )"
+# The Snapmaker Control CLI is a prebuilt Dart application. Stripping it
+# removes data required at runtime, so disable stripping for this package.
+RESTRICT="!test? ( test ) strip"
 
 # Patch set rebased onto the Snapmaker fork's 2.5.0-beta sources. Patches
 # marked [stuff] are reused from the stuff overlay's 2.4.2 recipe after
@@ -203,6 +210,37 @@ src_prepare() {
 	[[ -d ${u1c_dir} ]] || die "Missing U1C engine tarball: ${u1c_dir}"
 	mkdir -p "${S}/src/projectcore/3mf_engine"
 	cp -a "${u1c_dir}/." "${S}/src/projectcore/3mf_engine/" || die
+
+	# Stage the Snapmaker Control CLI and its Flutter assets. They are
+	# distributed separately from the Orca source tarball.
+	local connect_archive connect_sha connect_cli connect_dir
+	case ${ARCH} in
+		amd64)
+			connect_archive="${DISTDIR}/snapmaker_control-${CONNECT_BUNDLE_VERSION}-linux-x64.tar.gz"
+			connect_sha="${CONNECT_BUNDLE_X64_SHA256}"
+			connect_cli="snapmaker_control_linux_x64"
+			;;
+		arm64)
+			connect_archive="${DISTDIR}/snapmaker_control-${CONNECT_BUNDLE_VERSION}-linux-arm64.tar.gz"
+			connect_sha="${CONNECT_BUNDLE_ARM64_SHA256}"
+			connect_cli="snapmaker_control_linux_arm64"
+			;;
+		*)
+			die "Unsupported ARCH for Snapmaker Control: ${ARCH}"
+			;;
+	esac
+	[[ -f ${connect_archive} ]] || die "Missing Snapmaker Control archive: ${connect_archive}"
+	[[ $(sha256sum "${connect_archive}" | awk '{print $1}') == "${connect_sha}" ]] ||
+		die "SHA256 mismatch for ${connect_archive}"
+	connect_dir="${WORKDIR}/connect-bundle"
+	mkdir -p "${connect_dir}" || die
+	tar --no-same-owner -xzf "${connect_archive}" -C "${connect_dir}" || die
+	[[ -f ${connect_dir}/${connect_cli} ]] || die "Missing ${connect_cli} in ${connect_archive}"
+	cp -a "${connect_dir}/${connect_cli}" "${S}/resources/" || die
+	chmod 755 "${S}/resources/${connect_cli}" || die
+	mkdir -p "${S}/resources/web" || die
+	rm -rf "${S}/resources/web/flutter_web" || die
+	cp -a "${connect_dir}/web/flutter_web" "${S}/resources/web/" || die
 }
 
 src_configure() {

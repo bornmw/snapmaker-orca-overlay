@@ -99,7 +99,7 @@ The ebuild requests the `webkit` USE flag on wxGTK and may rebuild that package 
 | `2.4.2` | `655b5b7f…` | Not used | Existing system-library dependency set. |
 | `2.5.0_beta` | `1d1a3745…` | `d1834ec9…` | `media-libs/assimp` and CMake ≥ 3.24. |
 
-The beta ebuild vendors both submodules as tarballs and patches their CMake sync scripts to avoid requiring Git submodule initialization during a distfile build. It also disables the optional performance-test and U1C test targets.
+The beta ebuild vendors both submodules as tarballs and patches their CMake sync scripts to avoid requiring Git submodule initialization during a distfile build. It also stages the official Snapmaker Control CLI and Flutter web assets from `snapmaker_control` v1.11.4 with SHA-256 verification, and disables the optional performance-test and U1C test targets. `RESTRICT=strip` is required because stripping the prebuilt CLI breaks it; this also leaves the other package binaries unstripped.
 
 ## Patches
 
