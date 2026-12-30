@@ -1,5 +1,9 @@
-diff --git a/src/libslic3r/MeshRepair.cpp b/src/libslic3r/MeshRepair.cpp
-index 960466efc1..5ec50bd0ea 100644
+From: stuff overlay maintainer
+Subject: Use CGAL 6 Named_function_parameters header
+
+CGAL 6 moved Named_function_parameters.h out of boost/graph. Update the
+include after the border API patch so both patches apply in ebuild order.
+
 --- a/src/libslic3r/MeshRepair.cpp
 +++ b/src/libslic3r/MeshRepair.cpp
 @@ -23,7 +23,7 @@
@@ -12,7 +16,6 @@ index 960466efc1..5ec50bd0ea 100644
  #include <CGAL/Origin.h>
  #include <CGAL/Polygon_mesh_processing/bbox.h>
 diff --git a/src/libslic3r/TextureToColor/ColorUtils.cpp b/src/libslic3r/TextureToColor/ColorUtils.cpp
-index 8cfb4a5e00..06a9b1d7c8 100644
 --- a/src/libslic3r/TextureToColor/ColorUtils.cpp
 +++ b/src/libslic3r/TextureToColor/ColorUtils.cpp
 @@ -6,7 +6,7 @@
@@ -25,13 +28,12 @@ index 8cfb4a5e00..06a9b1d7c8 100644
  #include <Eigen/Eigenvalues>
  #include <CGAL/Polygon_mesh_processing/measure.h>
 diff --git a/src/libslic3r/TextureToColor/Repair.hpp b/src/libslic3r/TextureToColor/Repair.hpp
-index 9f21703fc9..dce4f52f18 100644
 --- a/src/libslic3r/TextureToColor/Repair.hpp
 +++ b/src/libslic3r/TextureToColor/Repair.hpp
 @@ -3,7 +3,7 @@
  #include "CgalUtils.hpp"
  #include "Callbacks.hpp"
- #include <CGAL/Polygon_mesh_processing/border.h>
+ #include <CGAL/boost/graph/border.h>
 -#include <CGAL/boost/graph/Named_function_parameters.h>
 +#include <CGAL/Named_function_parameters.h>
  #include <CGAL/Polygon_mesh_processing/manifoldness.h>
