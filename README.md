@@ -1,99 +1,141 @@
-# snapmaker-orca-overlay — Snapmaker-Orca for Gentoo
+# snapmaker-orca-overlay
 
-A Gentoo overlay providing a versioned ebuild for the
-**Snapmaker fork of OrcaSlicer** (`media-gfx/snapmaker-orcaslicer`), built
-against Gentoo system libraries rather than the bundled AppImage/Flatpak deps.
+A public Gentoo overlay for the **Snapmaker fork of OrcaSlicer**. The ebuilds build against Gentoo system libraries instead of the bundled AppImage/Flatpak dependencies.
+
+Repository: https://github.com/bornmw/snapmaker-orca-overlay
 
 ## Packages
 
-- `media-gfx/snapmaker-orcaslicer-2.4.2` — the Snapmaker/OrcaSlicer fork (v2.4.2
-  tag), compiled against system Boost/CGAL/OCCT/OpenCV/OpenVDB/wxGTK/etc.
-- `media-libs/libnoise-1.0` — companion library (not in ::gentoo); OrcaSlicer
-  `find_package(libnoise REQUIRED)` needs it.
+| Package | Upstream source | Notes |
+| --- | --- | --- |
+| `media-gfx/snapmaker-orcaslicer-2.4.2` | `v2.4.2` | Existing recipe with 19 patches and the original profiles commit. |
+| `media-gfx/snapmaker-orcaslicer-2.5.0_beta` | `v2.5.0-beta` | Beta recipe with 21 patches, vendored profiles and U1C engine, and updated build requirements. |
+| `media-libs/libnoise-1.0` | — | Companion library required by OrcaSlicer's `find_package(libnoise REQUIRED)`. |
 
-## Why this exists
+Both Orca ebuilds use `~amd64` and `~arm64` keywords. The `2.5.0_beta` package is a prerelease and sorts before a future final `2.5.0` package.
 
-Upstream OrcaSlicer issue #11032 requests a Gentoo port. The `stuff` overlay
-has ebuilds for *upstream* OrcaSlicer, but the Snapmaker fork has diverged
-hard (705 commits ahead / 3921 behind vs upstream v2.4.2), so those ebuilds
-don't apply directly. This overlay rebases the needed patches onto the fork.
+## Why this overlay exists
 
-## Install
+Upstream OrcaSlicer issue [#11032](https://github.com/Snapmaker/OrcaSlicer/issues/11032) requests a Gentoo port. The `stuff` overlay contains ebuilds for upstream OrcaSlicer, but the Snapmaker fork has diverged enough that those patches do not apply directly. This overlay carries the compatibility patches needed by the Snapmaker sources.
+
+## Installation
+
+### 1. Register and sync the overlay
+
+The recommended way to register it is with `eselect repository`:
 
 ```sh
-# 1. Register the overlay (pick one):
-#    a) eselect-repo (recommended; keeps the overlay in sync on `emerge --sync`):
 sudo eselect repository add snapmaker-orca git \
-    https://github.com/bornmw/snapmaker-orca-overlay.git
-#    b) manual repos.conf entry (no eselect-repo):
-sudo tee /etc/portage/repos.conf/snapmaker-orca.conf <<'EOF'
+  https://github.com/bornmw/snapmaker-orca-overlay.git
+sudo emerge --sync snapmaker-orca
+```
+
+`eselect repository add` writes the repository configuration. `emerge --sync` performs the initial local checkout; you do **not** need to run `git clone` yourself.
+
+Alternatively, create `/etc/portage/repos.conf/snapmaker-orca.conf` manually:
+
+```ini
 [snapmaker-orca]
 location = /var/db/repos/snapmaker-orca
 sync-type = git
 sync-uri = https://github.com/bornmw/snapmaker-orca-overlay.git
 auto-sync = yes
 masters = gentoo
-EOF
-#    Both methods only write the config above. Now CLONE the overlay into
-#    /var/db/repos/snapmaker-orca (this is the step that actually fetches it):
-sudo emerge --sync snapmaker-orca
+```
 
-# 2. Accept keywords for the overlay's ~arch packages:
-sudo tee -a /etc/portage/package.accept_keywords/snapmaker-orca <<'EOF'
+Change `location` if you want a different local checkout directory. It must be a filesystem path, not a GitHub URL. Then run:
+
+```sh
+sudo emerge --sync snapmaker-orca
+```
+
+### 2. Accept the `~arch` keywords
+
+For amd64, create `/etc/portage/package.accept_keywords/snapmaker-orca` with:
+
+```text
 media-libs/libnoise ~amd64
 media-gfx/snapmaker-orcaslicer ~amd64
-EOF
+```
 
-# 3. Cap parallelism (CGAL/OCCT/OpenVDB TUs use several GiB RAM each).
-#    On a 14 GB box, -j3 or -j4 is safe; higher may OOM.
-sudo mkdir -p /etc/portage/env/media-gfx
-sudo tee /etc/portage/env/media-gfx/snapmaker-orcaslicer <<'EOF'
+For arm64, use `~arm64` instead. The package atom without a version covers both the 2.4.2 and 2.5.0_beta ebuilds.
+
+### 3. Limit build parallelism
+
+CGAL, OCCT, OpenVDB, and U1C translation units can use several GiB of RAM each. Create `/etc/portage/env/media-gfx/snapmaker-orcaslicer` with a conservative value:
+
+```text
 MAKEOPTS="-j3"
-EOF
+```
 
-# 4. Emerge (will rebuild wxGTK with the webkit USE flag as needed):
+Adjust this to your available memory. Start with `-j2` or `-j3`; higher values can cause OOM failures on smaller systems.
+
+### 4. Install Orca
+
+Install the version selected by Portage:
+
+```sh
 sudo emerge --ask media-gfx/snapmaker-orcaslicer
 ```
 
-## Patches (19, in files/)
+To explicitly install the beta recipe:
 
-Rebased onto the fork; per-patch provenance is noted inline in the ebuild's
-`PATCHES` block. Patches marked `[stuff]` are reused from the stuff
-overlay's `orcaslicer-2.4.2-r3` after confirming they apply cleanly to this
-tree; the rest were regenerated against the fork's actual sources.
+```sh
+sudo emerge --ask =media-gfx/snapmaker-orcaslicer-2.5.0_beta
+```
 
-Key fixes vs. upstream-2.4.2 assumptions:
-- **Boost 1.91**: `io_service`→`io_context`, member `post()`→free function,
-  `reset()`→`restart()`, drop header-only `system` component, explicit
-  `deadline_timer.hpp`/`directory.hpp` includes; plus `GatewayService`
-  asio API changes and `TCPConsole` resolver-results deref.
-- **Boost.Process 1.86+**: pin v1 API (`BOOST_PROCESS_VERSION=1`);
-  `ConnectionProcessManager` reworked for v1 + removed `buffer_cast`.
-- **CGAL 6 / OCCT 7.8 / OpenCV**: AABB_traits_3 rename, TKDESTEP merge,
-  split OpenCV components.
-- **GCC 16 / wxGTK 3.2**: `Choice::set_values` brace-init overload
-  ambiguity made explicit.
-- **Borderless GUI fixes** (verified on wayfire): top-bar width re-sync on
-  frame resize; main-frame size re-asserted once after startup (XWayland
-  map-time size race workaround — see wayfire issues #3265/#3269).
-- **Profiles submodule**: vendored as a tarball; the fork's configure-time
-  `git submodule` sync is patched to skip git when profiles are present.
-- **OpenVDB**: must use Gentoo's `FindOpenVDB.cmake` (the fork's bundled one
-  is outdated for OpenEXR 3.x) via `-DOPENVDB_FIND_MODULE_PATH`.
+To explicitly retain 2.4.2:
 
-## Verification status
+```sh
+sudo emerge --ask =media-gfx/snapmaker-orcaslicer-2.4.2
+```
 
-- All 19 patches apply cleanly in order to a fresh v2.4.2 tree.
-- CMake configure resolves every dependency against system + prefix libs.
-- `libslic3r` (core library) compiles 284/284 with zero errors headlessly.
-- GUI (`libslic3r_gui`) requires wxGTK built with `webkit` USE — the ebuild
-  triggers that rebuild on real emerge.
-- Full build + runtime verified on Gentoo under wayfire (wxGTK 3.2.8.1,
-  system libs): splash and main window map at correct sizes consistently.
+The ebuild requests the `webkit` USE flag on wxGTK and may rebuild that package as needed.
 
-## Known runtime notes (from issue #11032)
+## Recipe differences
 
-- webkit-gtk 2.52.x has been reported segfaulting the wxWebView start page
-  (2.50.x fine). If the start page is blank/crashes, try masking webkit-gtk to
-  an older slot or setting `WEBKIT_DISABLE_DMABUF_RENDERER=1` (NVIDIA).
-- CGAL/OCCT/OpenVDB translation units are RAM-hungry; keep MAKEOPTS capped.
+| Recipe | Profiles commit | U1C engine commit | Additional requirements |
+| --- | --- | --- | --- |
+| `2.4.2` | `655b5b7f…` | Not used | Existing system-library dependency set. |
+| `2.5.0_beta` | `1d1a3745…` | `d1834ec9…` | `media-libs/assimp` and CMake ≥ 3.24. |
+
+The beta ebuild vendors both submodules as tarballs and patches their CMake sync scripts to avoid requiring Git submodule initialization during a distfile build. It also disables the optional performance-test and U1C test targets.
+
+## Patches
+
+Patch files are in `media-gfx/snapmaker-orcaslicer/files/`, with filenames prefixed by the recipe version:
+
+- **2.4.2:** 19 patches.
+- **2.5.0_beta:** 21 patches, including rebased Boost.Process, OpenCV, and wxGTK fixes, plus the CGAL `Named_function_parameters` include fix and U1C tarball handling.
+
+Patches marked `[stuff]` were reused from the `stuff` overlay after checking that they apply; the remaining patches were regenerated or rebased against the Snapmaker sources. The ebuild's `PATCHES` block documents the order and purpose of each patch.
+
+Compatibility areas include:
+
+- Boost 1.91 and Boost.Process 1.86+ APIs.
+- CGAL 6 and OCCT 7.8/8.0.
+- OpenCV component libraries instead of `opencv_world`.
+- GCC 16 and wxGTK 3.2 compatibility.
+- Borderless top-bar layout and startup sizing on Linux/Wayland.
+- OpenVDB's Gentoo CMake module path.
+- Profiles and U1C engine submodule tarballs.
+
+## Validation
+
+### 2.4.2
+
+- All 19 patches apply in order to a fresh `v2.4.2` tree.
+
+### 2.5.0_beta
+
+Validated on the development system with GCC 16.2.1 and CMake 4.3.6:
+
+- All 21 patches apply in ebuild order to `v2.5.0-beta`.
+- The ebuild `unpack`, `prepare`, and `configure` phases pass.
+- The U1C engine and `libslic3r` compile successfully.
+- A full GUI build and runtime test are still pending.
+
+## Runtime notes
+
+- Keep `MAKEOPTS` capped because CGAL, OCCT, OpenVDB, and U1C builds are memory-heavy.
+- Historical testing noted possible wxWebView start-page crashes with webkit-gtk 2.52.x. This was not revalidated for 2.5.0_beta; if it recurs, try an older webkit-gtk or `WEBKIT_DISABLE_DMABUF_RENDERER=1` where supported.
