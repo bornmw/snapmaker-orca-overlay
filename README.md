@@ -106,7 +106,7 @@ The beta ebuild vendors both submodules as tarballs and patches their CMake sync
 Patch files are in `media-gfx/snapmaker-orcaslicer/files/`, with filenames prefixed by the recipe version:
 
 - **2.4.2:** 19 patches.
-- **2.5.0_beta:** 21 patches, including rebased Boost.Process, OpenCV, and wxGTK fixes, plus the CGAL `Named_function_parameters` include fix and U1C tarball handling.
+- **2.5.0_beta:** 21 patches, including rebased Boost.Process, OpenCV, and wxGTK fixes, the CGAL 6.2 border API migration, the `Named_function_parameters` include fix, and U1C tarball handling.
 
 Patches marked `[stuff]` were reused from the `stuff` overlay after checking that they apply; the remaining patches were regenerated or rebased against the Snapmaker sources. The ebuild's `PATCHES` block documents the order and purpose of each patch.
 
@@ -133,7 +133,8 @@ Validated on the development system with GCC 16.2.1 and CMake 4.3.6:
 - All 21 patches apply in ebuild order to `v2.5.0-beta`.
 - The ebuild `unpack`, `prepare`, and `configure` phases pass.
 - The U1C engine and `libslic3r` compile successfully.
-- A full GUI build and runtime test are still pending.
+- The full build/install succeeds; `/usr/bin/snapmaker-orca` starts and the main window/top bar render correctly.
+- Broader runtime testing, including U1C workflows, is still pending.
 
 ## Runtime notes
 
